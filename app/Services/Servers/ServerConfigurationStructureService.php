@@ -52,7 +52,7 @@ class ServerConfigurationStructureService
             ],
             'suspended' => $server->isSuspended(),
             'environment' => $this->environment->handle($server),
-            'invocation' => $this->startupCommandService->handle($server),
+            'invocation' => $this->startupCommandService->forDaemon($server),
             'skip_egg_scripts' => $server->skip_scripts,
             'build' => [
                 'memory_limit' => $server->memory + $server->overhead_memory,
