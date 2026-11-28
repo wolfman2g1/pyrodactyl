@@ -2,7 +2,7 @@ name: Publish PHP security image
 
 on:
   push:
-    tags: ['5.0.6-php8.4.*']
+    tags: ['v5.0.6-php8.4.*']
 
 permissions:
   contents: read
@@ -44,9 +44,9 @@ jobs:
           import os, re
           from pathlib import Path
           tag = os.environ['RELEASE_TAG']
-          if not re.fullmatch(r'5\.0\.6-php8\.4\.[0-9]+', tag):
+          if not re.fullmatch(r'v5\.0\.6-php8\.4\.[0-9]+', tag):
               raise SystemExit('Invalid PHP security release tag')
-          version = tag.removeprefix('5.0.6-php')
+          version = tag.removeprefix('v5.0.6-php')
           if tuple(map(int, version.split('.'))) < (8, 4, 27):
               raise SystemExit('PHP base is below the security minimum')
           prefix = f'FROM --platform=$TARGETOS/$TARGETARCH php:{version}-fpm-alpine@sha256:'
@@ -55,6 +55,7 @@ jobs:
               raise SystemExit('Tag does not match the digest-pinned PHP base')
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write(f'php-version={version}\n')
+              output.write(f'image-tag={tag.removeprefix(chr(118))}\n')
           PY
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
@@ -69,7 +70,7 @@ jobs:
           context: .
           push: true
           platforms: linux/amd64
-          tags: ghcr.io/wolfman2g1/pyrodactyl:${{ github.ref_name }}
+          tags: ghcr.io/wolfman2g1/pyrodactyl:${{ steps.version.outputs.image-tag }}
           labels: |
             org.opencontainers.image.source=https://github.com/wolfman2g1/pyrodactyl
             org.opencontainers.image.revision=${{ github.sha }}
