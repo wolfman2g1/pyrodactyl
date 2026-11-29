@@ -1,0 +1,104 @@
+name: Publish PHP security image
+
+on:
+  push:
+    tags: ['v5.0.6-php8.4.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: php-security-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'wolfman2g1/pyrodactyl'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+      php-version: ${{ steps.version.outputs.php-version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Keep credentials out of the Docker build context
+        run: |
+          set -euo pipefail
+          test ! -e .env
+          test ! -e auth.json
+          if git config --local --get-regexp '^http\..*\.extraheader$' >/dev/null; then
+            echo 'Checkout still contains HTTP authentication headers'
+            exit 1
+          fi
+      - name: Match release tag to the pinned PHP base
+        id: version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          tag = os.environ['RELEASE_TAG']
+          if not re.fullmatch(r'v5\.0\.6-php8\.4\.[0-9]+', tag):
+              raise SystemExit('Invalid PHP security release tag')
+          version = tag.removeprefix('v5.0.6-php')
+          if tuple(map(int, version.split('.'))) < (8, 4, 27):
+              raise SystemExit('PHP base is below the security minimum')
+          prefix = f'FROM --platform=$TARGETOS/$TARGETARCH php:{version}-fpm-alpine@sha256:'
+          lines = [line for line in Path('Dockerfile').read_text().splitlines() if line.startswith(prefix)]
+          if len(lines) != 1 or not re.fullmatch(re.escape(prefix) + r'[0-9a-f]{64} AS php', lines[0]):
+              raise SystemExit('Tag does not match the digest-pinned PHP base')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'php-version={version}\n')
+              output.write(f'image-tag={tag.removeprefix(chr(118))}\n')
+          PY
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish the versioned image
+        id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64
+          tags: ghcr.io/wolfman2g1/pyrodactyl:${{ steps.version.outputs.image-tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/wolfman2g1/pyrodactyl
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ github.ref_name }}
+      - name: Record immutable image digest
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          printf 'Built digest: %s\n' "$IMAGE_DIGEST" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  verify-public:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Anonymous pull and PHP version proof
+        env:
+          IMAGE_DIGEST: ${{ needs.build.outputs.digest }}
+          EXPECTED_PHP: ${{ needs.build.outputs.php-version }}
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$(mktemp -d)"
+          image="ghcr.io/wolfman2g1/pyrodactyl@$IMAGE_DIGEST"
+          # No login in this fresh job. A private package must fail this gate.
+          docker pull "$image"
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint php "$image" -v
+          actual=$(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint php "$image" -r 'echo PHP_VERSION;')
+          test "$actual" = "$EXPECTED_PHP"
+          printf 'Verified image: %s\nPHP: %s\nAnonymous pull: PASS\n' "$image" "$actual" >> "$GITHUB_STEP_SUMMARY"

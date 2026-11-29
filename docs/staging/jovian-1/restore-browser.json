@@ -1,0 +1,23 @@
+{
+  "phase": "restore",
+  "pass": true,
+  "screenshots": [
+    "restore-confirm.png",
+    "restore-completed.png",
+    "restore-restored-file.png"
+  ],
+  "websocket": {
+    "authenticated": false,
+    "powerSent": [],
+    "states": [],
+    "errors": 0
+  },
+  "customerLogin": true,
+  "postBackupFixtureVerified": true,
+  "restoreStatus": "completed",
+  "restoreSeconds": 3.257,
+  "originalMarkerRestored": true,
+  "postBackupMarkerAbsent": true,
+  "fileManagerUnblocked": true,
+  "durationSeconds": 15.448
+}

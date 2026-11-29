@@ -1,0 +1,18 @@
+{
+  "phase": "restore",
+  "pass": false,
+  "screenshots": [],
+  "websocket": {
+    "authenticated": false,
+    "powerSent": [],
+    "states": [],
+    "errors": 0
+  },
+  "customerLogin": true,
+  "error": {
+    "phase": "write-before",
+    "kind": "Error",
+    "code": null,
+    "probeLine": "71"
+  }
+}

@@ -24,7 +24,7 @@ RUN if [ "$DEV" = "false" ]; then \
 
 # Stage 1:
 # Build the actual container with all of the needed PHP dependencies that will run the application
-FROM --platform=$TARGETOS/$TARGETARCH php:8.4-fpm-alpine AS php
+FROM --platform=$TARGETOS/$TARGETARCH php:8.4.28-fpm-alpine@sha256:c0e41e0c856bf97b2e749f40a804031ce938d0d496c4c7d91ad416d993172826 AS php
 ARG DEV=false
 WORKDIR /app
 

@@ -1,0 +1,19 @@
+{
+  "phase": "backup",
+  "pass": false,
+  "screenshots": [],
+  "websocket": {
+    "authenticated": false,
+    "powerSent": [],
+    "states": [],
+    "errors": 0
+  },
+  "customerLogin": true,
+  "fixtureBeforeBackupVerified": true,
+  "error": {
+    "phase": "backup-create",
+    "kind": "TimeoutError",
+    "code": null,
+    "probeLine": "67"
+  }
+}

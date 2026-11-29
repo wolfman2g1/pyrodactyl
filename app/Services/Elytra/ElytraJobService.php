@@ -7,6 +7,7 @@ use Pterodactyl\Models\User;
 use Pterodactyl\Models\Server;
 use Pterodactyl\Models\ElytraJob;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 use Pterodactyl\Contracts\Elytra\Job;
 use Pterodactyl\Repositories\Elytra\ElytraRepository;
 
@@ -193,7 +194,14 @@ class ElytraJobService
 
     public function updateJobStatus(string $elytraJobId, array $statusData): void
     {
-        $job = ElytraJob::where('elytra_job_id', $elytraJobId)->first();
+        DB::transaction(function () use ($elytraJobId, $statusData): void {
+            $this->updateLockedJobStatus($elytraJobId, $statusData);
+        });
+    }
+
+    private function updateLockedJobStatus(string $elytraJobId, array $statusData): void
+    {
+        $job = ElytraJob::where('elytra_job_id', $elytraJobId)->lockForUpdate()->first();
 
         if (!$job) {
             Log::warning('Received status update for unknown job', [
@@ -205,6 +213,13 @@ class ElytraJobService
         $server = $job->server;
         $currentStatus = $job->status;
         $newStatus = $statusData['status'] ?? 'unknown';
+
+        // Progress callbacks can arrive after completion. Serialize on this row
+        // so a concurrent late callback cannot overwrite the terminal result.
+        if (in_array($currentStatus, [ElytraJob::STATUS_COMPLETED, ElytraJob::STATUS_FAILED], true)
+            && in_array($newStatus, [ElytraJob::STATUS_RUNNING, ElytraJob::STATUS_PENDING], true)) {
+            return;
+        }
 
         $errorMessage = $statusData['error_message'] ?? null;
         if ($errorMessage && str_starts_with($job->job_type, 'backup_')) {

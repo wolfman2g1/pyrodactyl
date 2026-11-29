@@ -1,0 +1,18 @@
+{
+  "sourceRevision": "698a9ba922b90f558c7a21d05ebba5ec9080477e",
+  "sourceBaseTag": "v5.0.6-php8.4.28",
+  "baseTagCommit": "cd184b428c5703fdc63bc5bfa714873158603882",
+  "gamesHarnessRevision": "17716465cb8133b273fe6da43630c98c44a1a4a3",
+  "localCandidateImageId": "sha256:63164993a2ca5b917cdef7089be84bfeb3e0a71365c1fe81ec54b3a7abed9f16",
+  "phpFpm": {
+    "PHP Version": "8.4.28",
+    "Server API": "FPM/FastCGI",
+    "session.upload_progress.enabled": "Off => Off"
+  },
+  "runtimeSourceSha256": {
+    "app/Services/Servers/StartupCommandService.php": "837f8c703947d3fb1e872348f12916dac2e39c10fd1e6cc4105616195d7a29de",
+    "app/Services/Servers/ServerConfigurationStructureService.php": "0afad308087175bd403d1ec635265ee5ca5e3347636697aa7965d4f7973c8115",
+    "app/Services/Elytra/ElytraJobService.php": "2233ae48e26e3e97da25857027909af6cdd45bc9ea8221a846955be8975a6c4a"
+  },
+  "published": false
+}
