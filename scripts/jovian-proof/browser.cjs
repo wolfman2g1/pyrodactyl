@@ -58,17 +58,18 @@ let phase = 'launch', page, browser;
   result.clientInvocationMasked=true;result.hiddenVariableAbsentFromCustomerApi=true;result.hiddenInputAbsent=true;await shot('startup-masked');
  }else if(mode==='restore'){
   const marker='# jovian-proof-before-backup';const changed='# jovian-proof-after-backup';
+  const bytes=async()=>{const r=await context.request.get(origin+base+'/files/contents?file=%2Fserver.properties');assert(r.ok(),'FILE_READ_STATUS');return r.text();};
   const file=async action=>{
    await page.goto(origin+'/server/'+fixture.serverIdentifier+'/files');
    await page.getByText('server.properties',{exact:true}).first().click();
    const editor=page.locator('.cm-content, .ace_content').first();await editor.waitFor();
    if(action==='verify'){
-    await editor.click();await page.keyboard.press('Control+End');await expect(editor).toContainText(marker);await expect(editor).not.toContainText(changed);return;
+    const text=await bytes();assert(text.includes(marker),'ORIGINAL_MARKER_NOT_RESTORED');assert(!text.includes(changed),'POST_BACKUP_MARKER_RETAINED');return;
    }
    await editor.click();await page.keyboard.press('Control+End');await page.keyboard.press('End');await page.keyboard.press('Enter');await page.keyboard.insertText(action==='before'?marker:changed);
    const saved=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/files/write'));
    await page.getByRole('button',{name:/^Save(?: Content| CTRL.*)?$/i}).first().click();assert((await saved).ok());
-   await page.reload();await editor.click();await page.keyboard.press('Control+End');await expect(editor).toContainText(action==='before'?marker:changed);
+   await expect.poll(async()=>(await bytes()).includes(action==='before'?marker:changed),{timeout:15000}).toBe(true);await page.reload();await editor.waitFor();
   };
   phase='stop-before-backup';const start=page.getByRole('button',{name:/^Start\b/i}).filter({visible:true}).first();await start.waitFor();
   if(!(await start.isEnabled())){await page.getByRole('button',{name:/\bstop\b/i}).filter({visible:true}).first().click();await expect(start).toBeEnabled({timeout:120000});}
