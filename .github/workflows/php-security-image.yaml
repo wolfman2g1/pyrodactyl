@@ -1,8 +1,8 @@
-name: Publish PHP security image
+name: Publish pinned Jovian panel image
 
 on:
   push:
-    tags: ['v5.0.6-php8.4.*']
+    tags: ['v5.0.6-php8.4.*', 'v5.0.6-jovian.1']
 
 permissions:
   contents: read
@@ -44,9 +44,12 @@ jobs:
           import os, re
           from pathlib import Path
           tag = os.environ['RELEASE_TAG']
-          if not re.fullmatch(r'v5\.0\.6-php8\.4\.[0-9]+', tag):
-              raise SystemExit('Invalid PHP security release tag')
-          version = tag.removeprefix('v5.0.6-php')
+          if tag == 'v5.0.6-jovian.1':
+              version = '8.4.28'
+          elif re.fullmatch(r'v5\.0\.6-php8\.4\.[0-9]+', tag):
+              version = tag.removeprefix('v5.0.6-php')
+          else:
+              raise SystemExit('Invalid panel release tag')
           if tuple(map(int, version.split('.'))) < (8, 4, 27):
               raise SystemExit('PHP base is below the security minimum')
           prefix = f'FROM --platform=$TARGETOS/$TARGETARCH php:{version}-fpm-alpine@sha256:'
