@@ -64,7 +64,7 @@ let phase = 'launch', page, browser;
    if(!(await start.isEnabled())){await page.getByRole('button',{name:/\bstop\b/i}).filter({visible:true}).first().click();await expect(start).toBeEnabled({timeout:120000});}
    assert.equal((await bytes()).trim(),marker);result.fixtureBeforeBackupVerified=true;
    phase='backup-create';await page.goto(origin+'/server/'+fixture.serverIdentifier+'/backups');
-   await page.getByRole('button',{name:/^Create backup$/i}).first().click();await page.locator('input[name="name"]').fill('Jovian native proof');
+   await page.getByRole('button',{name:/^(?:New|Create) backup$/i}).first().click();await page.locator('input[name="name"]').fill('Jovian native proof');
    const created=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/backups'));
    await page.getByRole('button',{name:'Start backup',exact:true}).click();assert((await created).ok());
    await expect.poll(async()=>{const d=await read(base+'/backups');return d.data.some(b=>b.attributes.name==='Jovian native proof'&&b.attributes.is_successful);},{timeout:180000}).toBe(true);

@@ -1,0 +1,1 @@
+Sixth attempt: hidden/runtime/customer masking checks passed and the harmless test-file fixture was verified. The browser stopped before creating a backup because its selector said Create backup while the actual button says New Backup. Not a full PASS. Follow-up corrects this selector; application files unchanged.
