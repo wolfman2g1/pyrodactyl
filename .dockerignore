@@ -7,3 +7,6 @@ flake.nix
 flake.lock
 var/
 srv/
+# Staging-only browser harness/evidence is not panel runtime or frontend source.
+scripts/jovian-proof/
+docs/staging/
