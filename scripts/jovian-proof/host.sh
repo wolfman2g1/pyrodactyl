@@ -73,7 +73,7 @@ import json,subprocess,sys,hashlib
 uuid,out,image,root,revision=sys.argv[1:];out=Path(out);root=Path(root)
 item=json.loads(subprocess.check_output(['sudo','-n','docker','inspect',uuid],text=True))[0]
 startup=next(x.split('=',1)[1] for x in item['Config']['Env'] if x.startswith('STARTUP='))
-args=subprocess.check_output(['sudo','-n','docker','top',uuid,'-eo','args'],text=True)
+args=subprocess.check_output(['sudo','-n','docker','top',uuid,'-eo','pid,args'],text=True)
 checks={'containerStartupHasRealOverride':'-Djovian.hidden.probe=jovian-runtime-only-fixture' in startup,'containerStartupIsMasked':'-Djovian.hidden.probe=[hidden]' in startup,'liveJavaProcessHasRealOverride':'-Djovian.hidden.probe=jovian-runtime-only-fixture' in args}
 assert checks['containerStartupHasRealOverride'] and checks['liveJavaProcessHasRealOverride'] and not checks['containerStartupIsMasked']
 (out/'elytra-runtime.json').write_text(json.dumps(checks,indent=2)+'\n')
