@@ -1,0 +1,17 @@
+{
+  "phase": "backup",
+  "pass": true,
+  "screenshots": [
+    "backup-completed.png"
+  ],
+  "websocket": {
+    "authenticated": false,
+    "powerSent": [],
+    "states": [],
+    "errors": 0
+  },
+  "customerLogin": true,
+  "fixtureBeforeBackupVerified": true,
+  "realBackupCompleted": true,
+  "durationSeconds": 18.224
+}

@@ -1,0 +1,8 @@
+{
+    "realRestoreStatus": "completed",
+    "hasCompletedAt": true,
+    "lateRunningIgnored": true,
+    "latePendingIgnored": true,
+    "entireJobRowUnchanged": true,
+    "injection": "service entry point, after real UI restore"
+}

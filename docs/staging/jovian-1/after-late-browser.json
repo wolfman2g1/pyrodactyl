@@ -1,0 +1,17 @@
+{
+  "phase": "after-late",
+  "pass": true,
+  "screenshots": [
+    "after-late-still-completed.png"
+  ],
+  "websocket": {
+    "authenticated": false,
+    "powerSent": [],
+    "states": [],
+    "errors": 0
+  },
+  "customerLogin": true,
+  "restoreStatus": "completed",
+  "customerSeesCompletedAfterLateUpdates": true,
+  "durationSeconds": 3.186
+}
