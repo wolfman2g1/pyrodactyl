@@ -1,0 +1,1 @@
+Initial native attempt: admin/customer login passed and the stopped server UI was captured; the real-boot assertion did not complete. Not a passing runtime or restore proof. Teardown succeeded. Follow-up fixes the fixture daemon sync and explicitly reconnects after stop before starting; application files unchanged.

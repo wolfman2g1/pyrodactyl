@@ -1,0 +1,34 @@
+{
+  "phase": "hidden",
+  "pass": false,
+  "screenshots": [
+    "hidden-admin.png",
+    "hidden-stopped.png",
+    "hidden-console-ready.png"
+  ],
+  "websocket": {
+    "authenticated": true,
+    "powerSent": [
+      "stop",
+      "start"
+    ],
+    "states": [
+      "running",
+      "stopping",
+      "offline",
+      "offline",
+      "starting",
+      "running"
+    ],
+    "errors": 0
+  },
+  "adminLogin": true,
+  "customerLogin": true,
+  "realGameReady": true,
+  "error": {
+    "phase": "customer-masking",
+    "kind": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "probeLine": "54"
+  }
+}

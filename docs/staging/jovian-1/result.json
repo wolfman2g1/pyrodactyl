@@ -1,0 +1,12 @@
+{
+  "capturedAt": "2026-11-29T03:52:28.605151+00:00",
+  "checks": {
+    "hiddenBrowser": true,
+    "backupBrowser": true,
+    "restoreBrowser": true,
+    "after-lateBrowser": true,
+    "realDaemonValues": true,
+    "lateUpdatesIgnored": true
+  },
+  "pass": true
+}

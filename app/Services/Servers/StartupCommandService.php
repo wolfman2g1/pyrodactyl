@@ -11,6 +11,17 @@ class StartupCommandService
      */
     public function handle(Server $server, bool $hideAllValues = false): string
     {
+        return $this->render($server, $hideAllValues, false);
+    }
+
+    /** Execution-only renderer for the authenticated daemon configuration. */
+    public function forDaemon(Server $server): string
+    {
+        return $this->render($server, false, true);
+    }
+
+    private function render(Server $server, bool $hideAllValues, bool $forDaemon): string
+    {
         $find = [
             '{{SERVER_MEMORY}}',
             '{{SERVER_IP}}',
@@ -31,7 +42,7 @@ class StartupCommandService
 
         foreach ($server->variables as $variable) {
             $find[] = '{{' . $variable->env_variable . '}}';
-            $replace[] = ($variable->user_viewable && !$hideAllValues) ? ($variable->server_value ?? $variable->default_value) : '[hidden]';
+            $replace[] = ($forDaemon || ($variable->user_viewable && !$hideAllValues)) ? ($variable->server_value ?? $variable->default_value) : '[hidden]';
         }
 
         return str_replace($find, $replace, $server->startup);

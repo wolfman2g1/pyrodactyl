@@ -1,0 +1,14 @@
+{
+  "phase": "hidden",
+  "pass": false,
+  "screenshots": [
+    "hidden-admin.png"
+  ],
+  "adminLogin": true,
+  "customerLogin": true,
+  "error": {
+    "phase": "real-boot",
+    "kind": "Error",
+    "code": null
+  }
+}

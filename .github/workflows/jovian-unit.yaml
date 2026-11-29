@@ -1,0 +1,42 @@
+name: Jovian panel unit regressions
+
+on:
+  pull_request:
+    paths:
+      - 'app/Services/Servers/**'
+      - 'app/Services/Elytra/**'
+      - 'tests/Unit/Services/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - '.github/workflows/jovian-unit.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PANEL_TEST_IMAGE: ghcr.io/wolfman2g1/pyrodactyl@sha256:50bf8a2f7787612a11b527dec7f055dd90398079275ade88f2371761e4e2ca68
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Pull the public patched test runtime
+        run: |
+          export DOCKER_CONFIG="$(mktemp -d)"
+          docker pull "$PANEL_TEST_IMAGE"
+      - name: Install locked development dependencies without scripts or plugins
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+            --entrypoint composer -e COMPOSER_HOME=/tmp/composer \
+            -v "$GITHUB_WORKSPACE:/work" -w /work "$PANEL_TEST_IMAGE" \
+            install --prefer-dist --no-interaction --no-scripts --no-plugins
+      - name: Run isolated PHPUnit regressions with no network or external database
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" --network none --read-only \
+            --tmpfs /tmp:rw,nosuid,size=128m --cap-drop ALL --security-opt no-new-privileges \
+            --entrypoint php -e APP_ENV=testing -e DB_DATABASE=testing -e SKIP_MIGRATIONS=1 \
+            -v "$GITHUB_WORKSPACE:/work" -w /work "$PANEL_TEST_IMAGE" \
+            vendor/bin/phpunit --bootstrap vendor/autoload.php --testsuite Unit --group jovian --fail-on-risky --fail-on-warning
