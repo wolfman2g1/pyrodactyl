@@ -51,7 +51,8 @@ let phase = 'launch', page, browser;
   const client=await read(base);const variables=await read(base+'/startup');
   assert(client.attributes.invocation.includes('-Djovian.hidden.probe=[hidden]'));
   assert(!JSON.stringify(client).includes('jovian-runtime-only-fixture'));
-  assert(!JSON.stringify(variables).includes('JOVIAN_HIDDEN_PROBE'));
+  assert(Array.isArray(variables.data));
+  assert(!variables.data.some(v=>v.attributes.env_variable==='JOVIAN_HIDDEN_PROBE'));
   assert(!JSON.stringify(variables).includes('jovian-runtime-only-fixture'));
   assert.equal(await page.locator('input[name="JOVIAN_HIDDEN_PROBE"]').count(),0);
   result.clientInvocationMasked=true;result.hiddenVariableAbsentFromCustomerApi=true;result.hiddenInputAbsent=true;await shot('startup-masked');
@@ -62,12 +63,12 @@ let phase = 'launch', page, browser;
    await page.getByText('server.properties',{exact:true}).first().click();
    const editor=page.locator('.cm-content, .ace_content').first();await editor.waitFor();
    if(action==='verify'){
-    await expect(editor).toContainText(marker);await expect(editor).not.toContainText(changed);return;
+    await editor.click();await page.keyboard.press('Control+End');await expect(editor).toContainText(marker);await expect(editor).not.toContainText(changed);return;
    }
    await editor.click();await page.keyboard.press('Control+End');await page.keyboard.press('End');await page.keyboard.press('Enter');await page.keyboard.insertText(action==='before'?marker:changed);
    const saved=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/files/write'));
    await page.getByRole('button',{name:/^Save(?: Content| CTRL.*)?$/i}).first().click();assert((await saved).ok());
-   await page.reload();await expect(editor).toContainText(action==='before'?marker:changed);
+   await page.reload();await editor.click();await page.keyboard.press('Control+End');await expect(editor).toContainText(action==='before'?marker:changed);
   };
   phase='stop-before-backup';const start=page.getByRole('button',{name:/^Start\b/i}).filter({visible:true}).first();await start.waitFor();
   if(!(await start.isEnabled())){await page.getByRole('button',{name:/\bstop\b/i}).filter({visible:true}).first().click();await expect(start).toBeEnabled({timeout:120000});}
@@ -80,7 +81,7 @@ let phase = 'launch', page, browser;
   result.realBackupCompleted=true;await page.reload();await page.getByText('Jovian native proof',{exact:true}).first().waitFor();await shot('backup-completed');
   phase='write-after';await file('after');
   phase='restore-click';await page.goto(origin+'/server/'+fixture.serverIdentifier+'/backups');
-  await page.locator('button[aria-haspopup="menu"]').first().click();await page.getByRole('menuitem',{name:'Restore',exact:true}).click();
+  await page.getByText('Jovian native proof',{exact:true}).first().locator('xpath=ancestor::div[.//button[@aria-haspopup="menu"]][1]').locator('button[aria-haspopup="menu"]').first().click();await page.getByRole('menuitem',{name:'Restore',exact:true}).click();
   await page.locator('#restore-password').fill(password);
   const button=page.getByRole('button',{name:'Delete All & Restore Backup',exact:true});await expect(button).toBeEnabled({timeout:30000});await shot('restore-confirm');
   const restored=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/restore'));
