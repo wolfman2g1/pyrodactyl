@@ -9,7 +9,7 @@ assert(ip && password && ['hidden','restore','after-late'].includes(mode));
 assert.equal(fixture.customerIsAdmin, false);
 const origin = 'http://' + ip + ':8081';
 const base = '/api/client/servers/elytra/' + fixture.serverUuid;
-const result = {phase:mode, pass:false, screenshots:[]};
+const result = {phase:mode, pass:false, screenshots:[], websocket:{authenticated:false,powerSent:[],states:[],errors:0}};
 let phase = 'launch', page, browser;
 (async()=>{
  const started=Date.now();
@@ -33,14 +33,20 @@ let phase = 'launch', page, browser;
  phase='customer-login';await login('panel-proof');result.customerLogin=true;
  await page.goto(origin+'/server/'+fixture.serverIdentifier);
  if(mode==='hidden'){
-  phase='real-boot';let ready=false;
-  page.on('websocket',socket=>socket.on('framereceived',({payload})=>{try{const d=JSON.parse(String(payload));if(d.event==='console output'&&(d.args??[]).some(s=>typeof s==='string'&&/Done \([0-9.]+s\)!/.test(s)))ready=true;}catch{}}));
+  phase='real-boot-connect';let ready=false;
+  page.on('websocket',socket=>{
+   socket.on('framesent',({payload})=>{try{const d=JSON.parse(String(payload));if(d.event==='set state'&&['start','stop'].includes(d.args?.[0])&&result.websocket.powerSent.length<8)result.websocket.powerSent.push(d.args[0]);}catch{}});
+   socket.on('framereceived',({payload})=>{try{const d=JSON.parse(String(payload));if(d.event==='auth success')result.websocket.authenticated=true;if(d.event==='status'&&['offline','running','starting','stopping'].includes(d.args?.[0])&&result.websocket.states.length<30)result.websocket.states.push(d.args[0]);if(d.event==='daemon error')result.websocket.errors++;if(d.event==='console output'&&(d.args??[]).some(s=>typeof s==='string'&&/Done \([0-9.]+s\)!/.test(s)))ready=true;}catch{}});
+  });
   // Reconnect after installing the bounded console observer; never retain auth frames.
   await page.reload();await page.locator('.xterm-screen').waitFor();
   const start=page.getByRole('button',{name:/^Start\b/i}).filter({visible:true}).first();
   const stop=page.getByRole('button',{name:/\bstop\b/i}).filter({visible:true}).first();
-  if(!(await start.isEnabled())){await stop.click();await expect(start).toBeEnabled({timeout:120000});}
-  ready=false;await start.click();await expect.poll(()=>ready,{timeout:180000}).toBe(true);result.realGameReady=true;await shot('console-ready');
+  phase='real-boot-stop';if(!(await start.isEnabled())){await stop.click();await expect(start).toBeEnabled({timeout:120000});}
+  await shot('stopped');
+  // Reconnect after the completed stop; avoid sending start while the daemon finishes that action.
+  result.websocket.authenticated=false;await page.reload();await expect.poll(()=>result.websocket.authenticated).toBe(true);await expect(start).toBeEnabled();
+  phase='real-boot-start';ready=false;await start.click();await expect(stop).toBeEnabled({timeout:120000});phase='real-boot-ready';await expect.poll(()=>ready,{timeout:180000}).toBe(true);result.realGameReady=true;await shot('console-ready');
   phase='customer-masking';await page.getByRole('link',{name:/^Startup$/i}).click();await page.waitForURL(/\/startup/);
   const client=await read(base);const variables=await read(base+'/startup');
   assert(client.attributes.invocation.includes('-Djovian.hidden.probe=[hidden]'));
@@ -92,7 +98,7 @@ let phase = 'launch', page, browser;
  }
  result.pass=true;result.durationSeconds=(Date.now()-started)/1000;console.log('PASS '+mode+' native browser journey');
 })().catch(async e=>{
- result.error={phase,kind:e.name,code:e.code??null};
+ result.error={phase,kind:e.name,code:e.code??null,probeLine:String(e.stack??'').match(/browser\.cjs:(\d+):\d+/)?.[1]??null};
  console.error('FAIL '+mode+' phase='+phase+' kind='+e.name);
  if(page)await page.screenshot({path:'/evidence/'+mode+'-failed.png',fullPage:true,mask:[page.locator('input,.xterm-screen,.cm-content,.ace_content'),page.getByText(ip,{exact:false})]}).catch(()=>{});
  process.exitCode=1;

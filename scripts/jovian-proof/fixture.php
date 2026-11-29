@@ -29,6 +29,8 @@ if ($mode === 'setup') {
         'user_viewable' => false, 'user_editable' => false, 'rules' => 'required|string']);
     ServerVariable::forceCreate(['server_id' => $server->id, 'variable_id' => $variable->id,
         'variable_value' => 'jovian-runtime-only-fixture']);
+    // A fixture DB edit must be synchronized before exercising real power controls.
+    app(Pterodactyl\Repositories\Elytra\DaemonServerRepository::class)->setServer($server->fresh())->sync();
     $result = ['serverUuid' => $server->uuid, 'serverIdentifier' => $server->uuidShort,
         'customerIsAdmin' => (bool) $customer->root_admin];
 } elseif ($mode === 'configuration') {
