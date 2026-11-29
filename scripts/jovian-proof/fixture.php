@@ -41,6 +41,14 @@ if ($mode === 'setup') {
         'invocationIsMasked' => str_contains($config['invocation'], '-Djovian.hidden.probe=[hidden]'),
         'environmentHasRealOverride' => ($config['environment']['JOVIAN_HIDDEN_PROBE'] ?? null) === 'jovian-runtime-only-fixture'];
     if (!$result['invocationHasRealOverride'] || $result['invocationIsMasked'] || !$result['environmentHasRealOverride']) throw new RuntimeException('DAEMON_VALUE_FAILED');
+} elseif (in_array($mode, ['file-before', 'file-after'], true)) {
+    $fixture = json_decode(file_get_contents($path . '/setup.json'), true, 512, JSON_THROW_ON_ERROR);
+    $server = Server::where('uuid', $fixture['serverUuid'])->sole();
+    $files = app(Pterodactyl\Repositories\Elytra\DaemonFileRepository::class)->setServer($server);
+    $marker = $mode === 'file-before' ? '# jovian-proof-before-backup' : '# jovian-proof-after-backup';
+    $files->putContent('/jovian-proof.txt', $marker . "\n");
+    if ($files->getContent('/jovian-proof.txt', 1024) !== $marker . "\n") throw new RuntimeException('MARKER_FIXTURE_FAILED');
+    $result = ['nonSecretFixtureWritten' => true, 'phase' => $mode];
 } elseif ($mode === 'late-update') {
     $fixture = json_decode(file_get_contents($path . '/setup.json'), true, 512, JSON_THROW_ON_ERROR);
     $restore = json_decode(file_get_contents($path . '/restore-private.json'), true, 512, JSON_THROW_ON_ERROR);

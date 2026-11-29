@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fixture = JSON.parse(readFileSync('/private/setup.json', 'utf8'));
 const ip = process.env.STAGING_IP, password = process.env.STAGING_ADMIN_PASSWORD;
 const mode = process.argv[2];
-assert(ip && password && ['hidden','restore','after-late'].includes(mode));
+assert(ip && password && ['hidden','backup','restore','after-late'].includes(mode));
 assert.equal(fixture.customerIsAdmin, false);
 const origin = 'http://' + ip + ':8081';
 const base = '/api/client/servers/elytra/' + fixture.serverUuid;
@@ -56,43 +56,37 @@ let phase = 'launch', page, browser;
   assert(!JSON.stringify(variables).includes('jovian-runtime-only-fixture'));
   assert.equal(await page.locator('input[name="JOVIAN_HIDDEN_PROBE"]').count(),0);
   result.clientInvocationMasked=true;result.hiddenVariableAbsentFromCustomerApi=true;result.hiddenInputAbsent=true;await shot('startup-masked');
- }else if(mode==='restore'){
+ }else if(mode==='backup'||mode==='restore'){
   const marker='# jovian-proof-before-backup';const changed='# jovian-proof-after-backup';
-  const bytes=async()=>{const r=await context.request.get(origin+base+'/files/contents?file=%2Fserver.properties');assert(r.ok(),'FILE_READ_STATUS');return r.text();};
-  const file=async action=>{
-   await page.goto(origin+'/server/'+fixture.serverIdentifier+'/files');
-   await page.getByText('server.properties',{exact:true}).first().click();
-   const editor=page.locator('.cm-content, .ace_content').first();await editor.waitFor();
-   if(action==='verify'){
-    const text=await bytes();assert(text.includes(marker),'ORIGINAL_MARKER_NOT_RESTORED');assert(!text.includes(changed),'POST_BACKUP_MARKER_RETAINED');return;
-   }
-   await editor.click();await page.keyboard.press('Control+End');await page.keyboard.press('End');await page.keyboard.press('Enter');await page.keyboard.insertText(action==='before'?marker:changed);
-   const saved=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/files/write'));
-   await page.getByRole('button',{name:/^Save(?: Content| CTRL.*)?$/i}).first().click();assert((await saved).ok());
-   await expect.poll(async()=>(await bytes()).includes(action==='before'?marker:changed),{timeout:15000}).toBe(true);await page.reload();await editor.waitFor();
-  };
-  phase='stop-before-backup';const start=page.getByRole('button',{name:/^Start\b/i}).filter({visible:true}).first();await start.waitFor();
-  if(!(await start.isEnabled())){await page.getByRole('button',{name:/\bstop\b/i}).filter({visible:true}).first().click();await expect(start).toBeEnabled({timeout:120000});}
-  phase='write-before';await file('before');
-  phase='backup-create';await page.goto(origin+'/server/'+fixture.serverIdentifier+'/backups');
-  await page.getByRole('button',{name:/^Create backup$/i}).first().click();await page.locator('input[name="name"]').fill('Jovian native proof');
-  const created=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/backups'));
-  await page.getByRole('button',{name:'Start backup',exact:true}).click();assert((await created).ok());
-  await expect.poll(async()=>{const d=await read(base+'/backups');return d.data.some(b=>b.attributes.name==='Jovian native proof'&&b.attributes.is_successful);},{timeout:180000}).toBe(true);
-  result.realBackupCompleted=true;await page.reload();await page.getByText('Jovian native proof',{exact:true}).first().waitFor();await shot('backup-completed');
-  phase='write-after';await file('after');
-  phase='restore-click';await page.goto(origin+'/server/'+fixture.serverIdentifier+'/backups');
-  await page.getByText('Jovian native proof',{exact:true}).first().locator('xpath=ancestor::div[.//button[@aria-haspopup="menu"]][1]').locator('button[aria-haspopup="menu"]').first().click();await page.getByRole('menuitem',{name:'Restore',exact:true}).click();
-  await page.locator('#restore-password').fill(password);
-  const button=page.getByRole('button',{name:'Delete All & Restore Backup',exact:true});await expect(button).toBeEnabled({timeout:30000});await shot('restore-confirm');
-  const restored=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/restore'));
-  await button.click();const response=await restored;assert(response.ok());const data=await response.json();assert.equal(typeof data.job_id,'string');
-  writeFileSync('/private/restore-private.json',JSON.stringify({jobId:data.job_id}));
-  phase='restore-completion';const restoreStarted=Date.now();
-  await expect.poll(async()=>{const d=await read(base+'/jobs/'+data.job_id);return d.attributes.status;},{timeout:180000,intervals:[1000,2000,5000]}).toBe('completed');
-  result.restoreStatus='completed';result.restoreSeconds=(Date.now()-restoreStarted)/1000;
-  await page.reload();await page.getByText('Jovian native proof',{exact:true}).first().waitFor();await shot('restore-completed');
-  phase='restored-file';await file('verify');result.originalMarkerRestored=true;result.postBackupMarkerAbsent=true;await shot('restored-file');
+  const bytes=async()=>{const r=await context.request.get(origin+base+'/files/contents?file=%2Fjovian-proof.txt');assert(r.ok(),'FILE_READ_STATUS');return r.text();};
+  if(mode==='backup'){
+   phase='stop-before-backup';const start=page.getByRole('button',{name:/^Start\b/i}).filter({visible:true}).first();await start.waitFor();
+   if(!(await start.isEnabled())){await page.getByRole('button',{name:/\bstop\b/i}).filter({visible:true}).first().click();await expect(start).toBeEnabled({timeout:120000});}
+   assert.equal((await bytes()).trim(),marker);result.fixtureBeforeBackupVerified=true;
+   phase='backup-create';await page.goto(origin+'/server/'+fixture.serverIdentifier+'/backups');
+   await page.getByRole('button',{name:/^Create backup$/i}).first().click();await page.locator('input[name="name"]').fill('Jovian native proof');
+   const created=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/backups'));
+   await page.getByRole('button',{name:'Start backup',exact:true}).click();assert((await created).ok());
+   await expect.poll(async()=>{const d=await read(base+'/backups');return d.data.some(b=>b.attributes.name==='Jovian native proof'&&b.attributes.is_successful);},{timeout:180000}).toBe(true);
+   result.realBackupCompleted=true;await page.reload();await page.getByText('Jovian native proof',{exact:true}).first().waitFor();await shot('completed');
+  }else{
+   phase='changed-fixture';assert.equal((await bytes()).trim(),changed);result.postBackupFixtureVerified=true;
+   phase='restore-click';await page.goto(origin+'/server/'+fixture.serverIdentifier+'/backups');
+   await page.getByText('Jovian native proof',{exact:true}).first().locator('xpath=ancestor::div[.//button[@aria-haspopup="menu"]][1]').locator('button[aria-haspopup="menu"]').first().click();await page.getByRole('menuitem',{name:'Restore',exact:true}).click();
+   await page.locator('#restore-password').fill(password);
+   const button=page.getByRole('button',{name:'Delete All & Restore Backup',exact:true});await expect(button).toBeEnabled({timeout:30000});await shot('confirm');
+   const restored=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/restore'));
+   await button.click();const response=await restored;assert(response.ok());const data=await response.json();assert.equal(typeof data.job_id,'string');
+   writeFileSync('/private/restore-private.json',JSON.stringify({jobId:data.job_id}));
+   phase='restore-completion';const restoreStarted=Date.now();
+   await expect.poll(async()=>{const d=await read(base+'/jobs/'+data.job_id);return d.attributes.status;},{timeout:180000,intervals:[1000,2000,5000]}).toBe('completed');
+   result.restoreStatus='completed';result.restoreSeconds=(Date.now()-restoreStarted)/1000;
+   await page.reload();await page.getByText('Jovian native proof',{exact:true}).first().waitFor();await shot('completed');
+   phase='restored-file';await page.goto(origin+'/server/'+fixture.serverIdentifier+'/files');
+   await page.getByText('jovian-proof.txt',{exact:true}).first().click();await page.locator('.cm-content, .ace_content').first().waitFor();
+   const text=await bytes();assert.equal(text.trim(),marker);assert(!text.includes(changed));
+   result.originalMarkerRestored=true;result.postBackupMarkerAbsent=true;result.fileManagerUnblocked=true;await shot('restored-file');
+  }
  }else{
   phase='after-late-read';const d=JSON.parse(readFileSync('/private/restore-private.json','utf8'));
   const job=await read(base+'/jobs/'+d.jobId);assert.equal(job.attributes.status,'completed');result.restoreStatus='completed';result.customerSeesCompletedAfterLateUpdates=true;

@@ -1,0 +1,33 @@
+{
+  "phase": "hidden",
+  "pass": true,
+  "screenshots": [
+    "hidden-admin.png",
+    "hidden-stopped.png",
+    "hidden-console-ready.png",
+    "hidden-startup-masked.png"
+  ],
+  "websocket": {
+    "authenticated": true,
+    "powerSent": [
+      "stop",
+      "start"
+    ],
+    "states": [
+      "running",
+      "stopping",
+      "offline",
+      "offline",
+      "starting",
+      "running"
+    ],
+    "errors": 0
+  },
+  "adminLogin": true,
+  "customerLogin": true,
+  "realGameReady": true,
+  "clientInvocationMasked": true,
+  "hiddenVariableAbsentFromCustomerApi": true,
+  "hiddenInputAbsent": true,
+  "durationSeconds": 39.677
+}

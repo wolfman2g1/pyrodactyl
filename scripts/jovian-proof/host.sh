@@ -95,6 +95,10 @@ for p in files:
 runtime={'sourceRevision':revision,'sourceBaseTag':'v5.0.6-php8.4.28','baseTagCommit':'cd184b428c5703fdc63bc5bfa714873158603882','gamesHarnessRevision':'17716465cb8133b273fe6da43630c98c44a1a4a3','localCandidateImageId':subprocess.check_output(['sudo','-n','docker','image','inspect',image,'--format','{{.Id}}'],text=True).strip(),'phpFpm':fields,'runtimeSourceSha256':hashes,'published':False}
 (out/'provenance.json').write_text(json.dumps(runtime,indent=2)+'\n')
 PY
+php_step file-before
+browser backup
+php_step file-after
+cp "$state/jovian-proof/file-before.json" "$state/jovian-proof/file-after.json" "$evidence/"
 browser restore
 php_step late-update
 cp "$state/jovian-proof/late-update.json" "$evidence/"
@@ -103,7 +107,7 @@ python3 - "$evidence" <<'PY'
 from pathlib import Path
 import json,sys,datetime
 p=Path(sys.argv[1]);checks={}
-for mode in ('hidden','restore','after-late'):
+for mode in ('hidden','backup','restore','after-late'):
  checks[mode+'Browser']=json.loads((p/(mode+'-browser.json')).read_text())['pass']
 checks['realDaemonValues']=json.loads((p/'elytra-runtime.json').read_text())['liveJavaProcessHasRealOverride']
 checks['lateUpdatesIgnored']=json.loads((p/'late-update.json').read_text())['entireJobRowUnchanged']
